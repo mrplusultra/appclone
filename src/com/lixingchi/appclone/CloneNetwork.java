@@ -25,7 +25,10 @@ final class CloneNetwork {
     static final String DEFAULT_DOT_HOST = "one.one.one.one";
     static final String MANAGED_DNS_KEY = "appclone_managed_private_dns";
     private static final Object DNS_LOCK = new Object();
+    private static final long THROTTLE_NANOS = 30_000_000_000L;
     private static volatile boolean autoPrivateDns;
+    private static String lastAppliedKey;
+    private static long lastAppliedAtNanos;
 
     static void setAutoPrivateDns(boolean enabled) {
         autoPrivateDns = enabled;
@@ -108,11 +111,36 @@ final class CloneNetwork {
     }
 
     static void ensureBypass(Collection<Integer> userIds) {
+        applyBypass(userIds, false);
+    }
+
+    static void ensureBypassThrottledAsync(Collection<Integer> userIds) {
+        if (userIds == null || userIds.isEmpty()) return;
+        TreeSet<Integer> snapshot = new TreeSet<>();
+        for (Integer id : userIds) {
+            if (id != null && id > 0) snapshot.add(id);
+        }
+        if (snapshot.isEmpty()) return;
+        new Thread(() -> applyBypass(snapshot, true), "clone-net-bypass").start();
+    }
+
+    static boolean shouldThrottle(String key, long nowNanos) {
+        return key.equals(lastAppliedKey) && (nowNanos - lastAppliedAtNanos) < THROTTLE_NANOS;
+    }
+
+    private static void applyBypass(Collection<Integer> userIds, boolean allowThrottle) {
         synchronized (DNS_LOCK) {
-            String command = bypassCommand(userIds, autoPrivateDns);
+            boolean adbMode = Shell.isShizukuAdbMode();
+            boolean dns = autoPrivateDns;
+            if (adbMode && !dns) return;
+            String command = adbMode ? privateDnsCommand(true) : bypassCommand(userIds, dns);
             if (command.isEmpty()) return;
+            long now = System.nanoTime();
+            if (allowThrottle && shouldThrottle(command, now)) return;
             try {
                 Shell.root(command);
+                lastAppliedKey = command;
+                lastAppliedAtNanos = System.nanoTime();
             } catch (RuntimeException error) {
                 Log.w("AppClone", "Could not apply clone proxy bypass", error);
             }

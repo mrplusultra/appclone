@@ -40,7 +40,7 @@ final class Clones {
         List<Clone> clones = list(Shell::root);
         List<Integer> ids = new ArrayList<>(clones.size());
         for (Clone clone : clones) ids.add(clone.id);
-        CloneNetwork.ensureBypass(ids);
+        CloneNetwork.ensureBypassThrottledAsync(ids);
         return clones;
     }
 

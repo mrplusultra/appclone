@@ -39,7 +39,10 @@ public final class NetworkBypassJob extends JobService {
         if (Process.myUid() / 100000 != 0) return false;
         new Thread(() -> {
             try {
-                Clones.list();
+                java.util.List<Clones.Clone> clones = Clones.list(Shell::root);
+                java.util.List<Integer> ids = new java.util.ArrayList<>(clones.size());
+                for (Clones.Clone clone : clones) ids.add(clone.id);
+                CloneNetwork.ensureBypass(ids);
             } catch (RuntimeException error) {
                 Log.w("AppClone", "Clone network bypass job failed", error);
             } finally {

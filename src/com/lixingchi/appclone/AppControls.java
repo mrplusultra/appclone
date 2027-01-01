@@ -93,13 +93,17 @@ final class AppControls {
         menu.getMenu().add(0, 1, 0, disabled ? R.string.enable_app : R.string.disable_app_freeze);
         menu.getMenu().add(0, 2, 1, R.string.manifest_default_state);
         menu.getMenu().add(0, 3, 2, R.string.force_stop_app);
-        menu.getMenu().add(0, 4, 3, R.string.pin_shortcut);
-        menu.getMenu().add(0, 6, 4, R.string.background_activity);
-        menu.getMenu().add(0, 10, 5, R.string.app_info);
-        menu.getMenu().add(0, 7, 6, R.string.rename_profile);
-        menu.getMenu().add(0, 8, 7, R.string.view_profile);
-        menu.getMenu().add(0, 5, 8, R.string.remove_from_profile_menu);
-        menu.getMenu().add(0, 9, 9, R.string.delete_profile_menu);
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            menu.getMenu().add(0, 11, 3, R.string.clear_cache);
+        }
+        menu.getMenu().add(0, 12, 4, R.string.clear_data);
+        menu.getMenu().add(0, 4, 5, R.string.pin_shortcut);
+        menu.getMenu().add(0, 6, 6, R.string.background_activity);
+        menu.getMenu().add(0, 10, 7, R.string.app_info);
+        menu.getMenu().add(0, 7, 8, R.string.rename_profile);
+        menu.getMenu().add(0, 8, 9, R.string.view_profile);
+        menu.getMenu().add(0, 5, 10, R.string.remove_from_profile_menu);
+        menu.getMenu().add(0, 9, 11, R.string.delete_profile_menu);
         menu.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 7) { ProfileControls.rename(activity, profile); return true; }
             if (item.getItemId() == 8) { ProfileControls.open(activity, profile); return true; }
@@ -115,6 +119,8 @@ final class AppControls {
                 case 1: action = disabled ? Apps.Action.ENABLE : Apps.Action.DISABLE; break;
                 case 2: action = Apps.Action.DEFAULT; break;
                 case 3: action = Apps.Action.FORCE_STOP; break;
+                case 11: action = Apps.Action.CLEAR_CACHE; break;
+                case 12: action = Apps.Action.CLEAR_DATA; break;
                 case 5: action = Apps.Action.REMOVE; break;
                 default: return false;
             }
@@ -168,6 +174,14 @@ final class AppControls {
             case FORCE_STOP:
                 titleRes = R.string.force_stop_app;
                 detailRes = R.string.force_stop_help;
+                break;
+            case CLEAR_CACHE:
+                titleRes = R.string.clear_cache;
+                detailRes = R.string.clear_cache_help;
+                break;
+            case CLEAR_DATA:
+                titleRes = R.string.clear_data;
+                detailRes = R.string.clear_data_help;
                 break;
             default:
                 titleRes = R.string.remove_clone_app;

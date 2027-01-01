@@ -40,7 +40,7 @@ public final class SettingsActivity extends AppCompatActivity {
 
     private MaterialSwitch prefix, autoPinSwitch, confirmTogglesSwitch, preloadAppsSwitch, clonePrivateDnsSwitch;
     private EditText format;
-    private TextView preview, languageSummary, bootSummary, defaultProfileSummary, privilegeStatus;
+    private TextView preview, languageSummary, bootSummary, defaultProfileSummary, privilegeStatus, hookStatus;
     private LinearLayout formatFields, homePreviewBox, profilesPreviewBox;
     private ChipGroup tokenRow, homeModeGroup, profilesLayoutGroup, pickerFilterGroup, privilegeModeGroup;
     private Chip homeUnifiedChip, homeTabsChip, homeClassicChip;
@@ -121,7 +121,11 @@ public final class SettingsActivity extends AppCompatActivity {
         privilegeStatus = new TextView(this);
         privilegeStatus.setTextSize(13);
         privilegeStatus.setTextColor(mutedColor);
-        profilesCard.addView(privilegeStatus, Ui.margins(this, 0, 0, 0, 6));
+        profilesCard.addView(privilegeStatus, Ui.margins(this, 0, 0, 0, 4));
+        hookStatus = new TextView(this);
+        hookStatus.setTextSize(13);
+        hookStatus.setTextColor(mutedColor);
+        profilesCard.addView(hookStatus, Ui.margins(this, 0, 0, 0, 6));
         grantShizukuChip = new Chip(this);
         grantShizukuChip.setText(R.string.grant_shizuku);
         grantShizukuChip.setCheckable(false);
@@ -660,6 +664,30 @@ public final class SettingsActivity extends AppCompatActivity {
             else if (needsPerm) privilegeStatus.setText(R.string.privilege_status_shizuku_needs_perm);
             else privilegeStatus.setText(R.string.privilege_status_auto_ready);
         }
+        updateHookStatusAsync();
+    }
+
+    private void updateHookStatusAsync() {
+        hookStatus.setText(R.string.hook_status_checking);
+        new Thread(() -> {
+            Diagnostics.HookStatus status = null;
+            try {
+                status = Diagnostics.probeHookStatus();
+            } catch (RuntimeException ignored) { }
+            final Diagnostics.HookStatus result = status;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (result == null) {
+                    hookStatus.setText(R.string.hook_status_unavailable);
+                } else if (result.active && result.installed > 0 && result.total > 0) {
+                    hookStatus.setText(getString(R.string.hook_status_active_count, result.installed, result.total));
+                } else if (result.active) {
+                    hookStatus.setText(R.string.hook_status_active);
+                } else {
+                    hookStatus.setText(R.string.hook_status_inactive);
+                }
+            });
+        }, "hook-status-probe").start();
     }
 
     private Chip tokenButton(final String token) {

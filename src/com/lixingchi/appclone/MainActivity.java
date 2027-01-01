@@ -65,6 +65,8 @@ public final class MainActivity extends InventoryActivity {
 
     private ChipGroup layoutChips;
     private Chip flatChip, byAppChip;
+    private LinearLayout selfLeakBanner;
+    private android.widget.TextView selfLeakText;
     private Button add;
     private MaterialToolbar toolbar;
     private androidx.activity.OnBackPressedCallback selectionBack;
@@ -111,6 +113,17 @@ public final class MainActivity extends InventoryActivity {
                 com.google.android.material.color.MaterialColors.getColor(this,
                         com.google.android.material.R.attr.colorOnPrimaryContainer, "App Clone"));
         root.addView(tabs, Ui.margins(this, 16, 0, 16, 8));
+
+        selfLeakBanner = Ui.row(this);
+        selfLeakBanner.setBackground(Ui.shape(this, R.color.accent_tint, 16));
+        selfLeakBanner.setPadding(Ui.dp(this, 14), Ui.dp(this, 10), Ui.dp(this, 10), Ui.dp(this, 10));
+        selfLeakBanner.setVisibility(View.GONE);
+        selfLeakText = Ui.text(this, "", 13, R.color.ink, false);
+        selfLeakBanner.addView(selfLeakText, new LinearLayout.LayoutParams(0, -2, 1));
+        Button cleanBtn = Ui.quiet(this, getString(R.string.clean_up));
+        cleanBtn.setOnClickListener(v -> cleanUpSelfClones());
+        selfLeakBanner.addView(cleanBtn);
+        root.addView(selfLeakBanner, Ui.margins(this, 16, 0, 16, 8));
 
         for (int i = 0; i < pageCount; i++) {
             final int page = i;
@@ -388,6 +401,31 @@ public final class MainActivity extends InventoryActivity {
         });
     }
 
+    private void updateSelfLeakBanner() {
+        if (selfLeakBanner == null || inventory == null) return;
+        List<Inventory.Profile> leaked = inventory.profilesContaining(getPackageName());
+        if (leaked.isEmpty()) {
+            selfLeakBanner.setVisibility(View.GONE);
+        } else {
+            selfLeakText.setText(getString(R.string.self_clone_leak_banner, leaked.size()));
+            selfLeakBanner.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void cleanUpSelfClones() {
+        if (inventory == null) return;
+        List<Inventory.Profile> leaked = inventory.profilesContaining(getPackageName());
+        if (leaked.isEmpty()) return;
+        String pkg = getPackageName();
+        work(getString(R.string.cleaning_up_self_clones), () -> {
+            for (Inventory.Profile profile : leaked) {
+                Shell.Result res = Apps.change(profile.clone.id, profile.serial, pkg, Apps.Action.REMOVE);
+                if (!res.ok()) return res;
+            }
+            return new Shell.Result(0, "");
+        }, () -> Toast.makeText(this, R.string.self_clone_cleaned, Toast.LENGTH_SHORT).show());
+    }
+
     private void onPrimaryFabClick() {
         if (inventory == null) { refresh(); return; }
         if (!selectedCatalogPkgs.isEmpty() && installedApps != null) {
@@ -548,6 +586,7 @@ public final class MainActivity extends InventoryActivity {
         syncLayoutChips();
         updateFabText();
         if (inventory == null) return;
+        updateSelfLeakBanner();
         FirstTimeSetup.maybeShow(this);
 
         if (threeTabs && !didAutoSwitchCatalog && currentPage == 0 && inventory.apps.isEmpty()) {

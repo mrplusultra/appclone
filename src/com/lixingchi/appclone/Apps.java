@@ -1,6 +1,10 @@
 package com.lixingchi.appclone;
 
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -15,6 +19,15 @@ final class Apps {
             this.label = label;
             this.pkg = pkg;
             this.activity = activity;
+        }
+    }
+
+    static final class PackageSet {
+        final Set<String> all;
+        final Set<String> disabled;
+        PackageSet(Set<String> all, Set<String> disabled) {
+            this.all = all;
+            this.disabled = disabled;
         }
     }
 
@@ -33,11 +46,60 @@ final class Apps {
         return packages;
     }
 
+    /** Reads installed and disabled packages for multiple clone users in a single shell call. */
+    static Map<Integer, PackageSet> packagesBatch(List<Integer> userIds, Function<String, Shell.Result> run) {
+        if (userIds == null || userIds.isEmpty()) return Collections.emptyMap();
+        StringBuilder script = new StringBuilder();
+        Map<Integer, PackageSet> out = new HashMap<>();
+        Set<String> expectedMarkers = new HashSet<>();
+        for (int userId : userIds) {
+            if (userId <= 0) throw new IllegalArgumentException("Invalid clone profile: " + userId);
+            if (out.containsKey(userId)) continue;
+            out.put(userId, new PackageSet(new HashSet<>(), new HashSet<>()));
+            String allMarker = "@U:" + userId + ":A";
+            String disMarker = "@U:" + userId + ":D";
+            expectedMarkers.add(allMarker);
+            expectedMarkers.add(disMarker);
+            if (script.length() > 0) script.append(" && ");
+            script.append("echo '").append(allMarker).append("' && pm list packages --user ").append(userId)
+                    .append(" && echo '").append(disMarker).append("' && pm list packages -d --user ").append(userId);
+        }
+        Shell.Result result = run.apply(script.toString());
+        if (!result.ok()) throw new IllegalStateException(result.trim());
+        Set<String> seenMarkers = new HashSet<>();
+        int currentUser = -1;
+        Set<String> target = null;
+        for (String line : result.out.split("\n")) {
+            String trimmed = line.trim();
+            if (trimmed.isEmpty()) continue;
+            if (trimmed.startsWith("@U:")) {
+                if (!expectedMarkers.contains(trimmed)) {
+                    throw new IllegalStateException("Unexpected package section marker: " + trimmed);
+                }
+                seenMarkers.add(trimmed);
+                int lastColon = trimmed.lastIndexOf(':');
+                currentUser = Integer.parseInt(trimmed.substring(3, lastColon));
+                boolean isDisabled = trimmed.endsWith(":D");
+                PackageSet set = out.get(currentUser);
+                target = isDisabled ? set.disabled : set.all;
+                continue;
+            }
+            if (target == null || !trimmed.startsWith("package:") || !validPackage(trimmed.substring(8))) {
+                throw new IllegalStateException("Could not read apps for user " + currentUser + ": " + trimmed);
+            }
+            target.add(trimmed.substring(8));
+        }
+        if (seenMarkers.size() != expectedMarkers.size()) {
+            throw new IllegalStateException("Incomplete package inventory output.");
+        }
+        return out;
+    }
+
     static boolean validPackage(String pkg) {
         return pkg != null && pkg.matches("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z0-9_]+)*");
     }
 
-    enum Action { INSTALL, REMOVE, DISABLE, ENABLE, DEFAULT, FORCE_STOP }
+    enum Action { INSTALL, REMOVE, DISABLE, ENABLE, DEFAULT, FORCE_STOP, CLEAR_CACHE, CLEAR_DATA }
 
     static Shell.Result change(int id, long serial, String pkg, Action action) {
         synchronized (Clones.class) { return change(id, serial, pkg, action, Shell::root); }
@@ -59,6 +121,8 @@ final class Apps {
                 case DISABLE: command = "pm disable-user"; break;
                 case ENABLE: command = "pm enable"; break;
                 case DEFAULT: command = "pm default-state"; break;
+                case CLEAR_CACHE: command = "pm clear --cache-only"; break;
+                case CLEAR_DATA: command = "pm clear"; break;
                 default: command = "am force-stop";
             }
             Shell.Result result = run.apply(command + " --user " + id + " " + Clones.quote(pkg));
@@ -66,6 +130,10 @@ final class Apps {
             if (action == Action.INSTALL || action == Action.REMOVE) {
                 boolean present = packages(id, "", run).contains(pkg);
                 if (present != (action == Action.INSTALL)) return new Shell.Result(-1, "App installation state did not change.\n" + result.out);
+            } else if (action == Action.CLEAR_CACHE || action == Action.CLEAR_DATA) {
+                if (!result.out.contains("Success")) {
+                    return new Shell.Result(-1, "Could not clear app storage.\n" + result.out);
+                }
             } else if (action != Action.FORCE_STOP) {
                 String state = action == Action.DISABLE ? "disabled-user" : action == Action.ENABLE ? "enabled" : "default";
                 if (!result.trim().equals("Package " + pkg + " new state: " + state)) {

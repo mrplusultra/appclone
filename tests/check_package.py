@@ -79,7 +79,7 @@ def test_background_and_launch_wiring():
     assert "BackgroundControls.open(activity, entry, profile)" in (source / "AppControls.java").read_text()
     bridge = (source / "AppCommand.java").read_text()
     assert "android:run_any_in_background" in bridge
-    assert "Process.myUid() != 0" in bridge
+    assert "uid != 0 && uid != android.os.Process.SHELL_UID" in bridge
     assert "setUidMode" not in bridge and "deviceidle" not in bridge
     for name in ("AppCommandTest.java", "BackgroundPolicyTest.java"):
         assert (ROOT / "tests" / name).is_file()
@@ -104,7 +104,7 @@ def test_inline_ui_and_rename_wiring():
     assert 'Ui.quiet(activity, "Manage")' not in (source / "AppControls.java").read_text()
     assert "Clones.rename(profile.clone.id, profile.serial, typed)" in (source / "ProfileControls.java").read_text()
     rename = (source / "ProfileRename.java").read_text()
-    assert "Process.myUid() != 0" in rename and 'getMethod("setUserName"' in rename
+    assert "uid != 0 && uid != android.os.Process.SHELL_UID" in rename and 'getMethod("setUserName"' in rename
     assert "startProfile" not in rename and "stop-user" not in rename
 
 
@@ -112,7 +112,11 @@ def test_boot_wiring():
     android = "{http://schemas.android.com/apk/res/android}"
     manifest = ET.parse(ROOT / "AndroidManifest.xml").getroot()
     permissions = {node.get(android + "name") for node in manifest.findall("uses-permission")}
-    assert permissions == {"android.permission.RECEIVE_BOOT_COMPLETED", "android.permission.QUERY_ALL_PACKAGES"}
+    assert permissions == {
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.QUERY_ALL_PACKAGES",
+    }
     receiver = manifest.find("application/receiver")
     assert receiver.get(android + "name") == ".BootReceiver"
     assert receiver.get(android + "exported") == "false"

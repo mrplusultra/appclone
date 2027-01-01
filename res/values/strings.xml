@@ -379,7 +379,7 @@
     <string name="privilege_mode_title">Access mode</string>
     <string name="privilege_mode_auto">Auto</string>
     <string name="privilege_mode_root">Root</string>
-    <string name="privilege_mode_shizuku">Shizuku</string>
+    <string name="privilege_mode_shizuku" translatable="false">Shizuku</string>
     <string name="grant_shizuku">Grant Shizuku</string>
     <string name="privilege_status_root">Active: Root (su)</string>
     <string name="privilege_status_shizuku_root">Active: Shizuku (root)</string>
@@ -390,4 +390,17 @@
     <string name="shizuku_clone_limit_note">Shizuku mode (no root): stock Android limits native clone profiles to 1 without LSPosed.</string>
     <string name="clone_private_dns">Clone Private DNS workaround</string>
     <string name="clone_private_dns_help">Switches Automatic Private DNS to DNS-over-TLS (dns.adguard-dns.com / one.one.one.one) for Android 17+ clone DNS errors. Turn off on captive-portal or restricted networks.</string>
+    <string name="clear_cache">Clear cache</string>
+    <string name="clear_cache_help">Removes temporary cached files for this app in this profile only. Account data is kept.</string>
+    <string name="clear_data">Clear data</string>
+    <string name="clear_data_help">Deletes all app data, accounts, and settings for this app in this profile only.</string>
+    <string name="hook_status_checking">LSPosed hooks: checking…</string>
+    <string name="hook_status_unavailable">LSPosed hooks: grant root or Shizuku to check</string>
+    <string name="hook_status_active_count">LSPosed hooks: active (%1$d/%2$d)</string>
+    <string name="hook_status_active">LSPosed hooks: active</string>
+    <string name="hook_status_inactive">LSPosed hooks: inactive (enable in LSPosed and reboot)</string>
+    <string name="self_clone_leak_banner">App Clone is installed inside %1$d clone profile(s).</string>
+    <string name="clean_up">Clean up</string>
+    <string name="cleaning_up_self_clones">Removing App Clone from clone profiles…</string>
+    <string name="self_clone_cleaned">Removed App Clone from clone profiles</string>
 </resources>
