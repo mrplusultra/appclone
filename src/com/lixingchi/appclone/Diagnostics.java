@@ -48,7 +48,7 @@ final class Diagnostics {
                 } catch (NumberFormatException ignored) {}
             }
         }
-        boolean active = maxUsers >= ClonePolicy.LIMIT || (installed > 0 && installed == total);
+        boolean active = maxUsers >= ClonePolicy.LIMIT || installed > 0;
         return new HookStatus(active, installed, total, maxUsers);
     }
 

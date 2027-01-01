@@ -93,7 +93,7 @@ final class AppControls {
         menu.getMenu().add(0, 1, 0, disabled ? R.string.enable_app : R.string.disable_app_freeze);
         menu.getMenu().add(0, 2, 1, R.string.manifest_default_state);
         menu.getMenu().add(0, 3, 2, R.string.force_stop_app);
-        if (android.os.Build.VERSION.SDK_INT >= 34) {
+        if (android.os.Build.VERSION.SDK_INT >= 34 && !Shell.isShizukuAdbMode()) {
             menu.getMenu().add(0, 11, 3, R.string.clear_cache);
         }
         menu.getMenu().add(0, 12, 4, R.string.clear_data);
