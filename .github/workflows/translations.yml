@@ -56,7 +56,7 @@ jobs:
           import os, re, tomllib
           from pathlib import Path
           cfg = tomllib.loads(Path('polygo.toml').read_text())
-          enabled = bool(cfg['target_locales'] or os.environ['POLYGO_REVISION'])
+          enabled = bool(os.environ['POLYGO_REPOSITORY'] or os.environ['POLYGO_REVISION'] or os.environ['GENERATE'] == 'true')
           if enabled:
               if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', os.environ['POLYGO_REPOSITORY']):
                   raise SystemExit('Set POLYGO_REPOSITORY to the reviewed CLI repository (owner/repo)')

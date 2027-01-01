@@ -19,7 +19,7 @@ jobs:
     uses: ./.github/workflows/translations.yml
   release:
     needs: translations
-    if: github.repository == 'doccstat/appclone' && github.ref == 'refs/heads/main'
+    if: github.repository == 'mrplusultra/appclone' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: release
@@ -153,4 +153,6 @@ jobs:
               dist/AppClone.apk dist/AppClone.apk.sha256
           fi
           # GITHUB_TOKEN release writes do not trigger release-event workflows.
-          gh workflow run distribute-release.yml --repo "$GITHUB_REPOSITORY" --ref main
+          if [ "$GITHUB_REPOSITORY" = "doccstat/appclone" ]; then
+            gh workflow run distribute-release.yml --repo "$GITHUB_REPOSITORY" --ref main
+          fi
