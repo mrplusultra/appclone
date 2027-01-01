@@ -417,13 +417,20 @@ public final class MainActivity extends InventoryActivity {
         List<Inventory.Profile> leaked = inventory.profilesContaining(getPackageName());
         if (leaked.isEmpty()) return;
         String pkg = getPackageName();
-        work(getString(R.string.cleaning_up_self_clones), () -> {
-            for (Inventory.Profile profile : leaked) {
-                Shell.Result res = Apps.change(profile.clone.id, profile.serial, pkg, Apps.Action.REMOVE);
-                if (!res.ok()) return res;
-            }
-            return new Shell.Result(0, "");
-        }, () -> Toast.makeText(this, R.string.self_clone_cleaned, Toast.LENGTH_SHORT).show());
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.clean_up)
+                .setMessage(getString(R.string.self_clone_leak_banner, leaked.size()) + "\n\n"
+                        + getString(R.string.remove_clone_app_help))
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.clean_up, (dialog, which) ->
+                        work(getString(R.string.cleaning_up_self_clones), () -> {
+                            for (Inventory.Profile profile : leaked) {
+                                Shell.Result res = Apps.change(profile.clone.id, profile.serial, pkg, Apps.Action.REMOVE);
+                                if (!res.ok()) return res;
+                            }
+                            return new Shell.Result(0, "");
+                        }, () -> Toast.makeText(this, R.string.self_clone_cleaned, Toast.LENGTH_SHORT).show()))
+                .show();
     }
 
     private void onPrimaryFabClick() {

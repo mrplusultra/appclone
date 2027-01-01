@@ -27,6 +27,11 @@ public final class DiagnosticsTest {
                 "Maximum supported users: 21472\n", "");
         check(activeNoLog.active && activeNoLog.installed == -1, "active even if logcat rolled over");
 
+        Diagnostics.HookStatus partial = Diagnostics.parseHookStatus(
+                "Maximum supported users: 4\n",
+                "01-01 00:00:00.000 I LSPosed-Bridge: AppClone: hooks installed: 5/6 sdk=36\n");
+        check(partial.active && partial.installed == 5 && partial.total == 6, "partial hook install reported active with count");
+
         Diagnostics.HookStatus inactive = Diagnostics.parseHookStatus(
                 "Maximum supported users: 4\n", "");
         check(!inactive.active && inactive.maxUsers == 4, "inactive on stock max users");

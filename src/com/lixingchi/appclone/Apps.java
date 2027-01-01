@@ -46,15 +46,30 @@ final class Apps {
         return packages;
     }
 
-    /** Reads installed and disabled packages for multiple clone users in a single shell call. */
+    static final int PACKAGE_BATCH_CHUNK_SIZE = 5;
+
+    /** Reads installed and disabled packages for multiple clone users in chunked shell calls. */
     static Map<Integer, PackageSet> packagesBatch(List<Integer> userIds, Function<String, Shell.Result> run) {
         if (userIds == null || userIds.isEmpty()) return Collections.emptyMap();
-        StringBuilder script = new StringBuilder();
-        Map<Integer, PackageSet> out = new HashMap<>();
-        Set<String> expectedMarkers = new HashSet<>();
+        java.util.List<Integer> unique = new java.util.ArrayList<>(userIds.size());
+        Set<Integer> seen = new HashSet<>();
         for (int userId : userIds) {
             if (userId <= 0) throw new IllegalArgumentException("Invalid clone profile: " + userId);
-            if (out.containsKey(userId)) continue;
+            if (seen.add(userId)) unique.add(userId);
+        }
+        Map<Integer, PackageSet> out = new HashMap<>(unique.size());
+        for (int start = 0; start < unique.size(); start += PACKAGE_BATCH_CHUNK_SIZE) {
+            int end = Math.min(unique.size(), start + PACKAGE_BATCH_CHUNK_SIZE);
+            packagesBatchChunk(unique.subList(start, end), run, out);
+        }
+        return out;
+    }
+
+    private static void packagesBatchChunk(List<Integer> userIds, Function<String, Shell.Result> run,
+                                           Map<Integer, PackageSet> out) {
+        StringBuilder script = new StringBuilder();
+        Set<String> expectedMarkers = new HashSet<>();
+        for (int userId : userIds) {
             out.put(userId, new PackageSet(new HashSet<>(), new HashSet<>()));
             String allMarker = "@U:" + userId + ":A";
             String disMarker = "@U:" + userId + ":D";
@@ -92,7 +107,6 @@ final class Apps {
         if (seenMarkers.size() != expectedMarkers.size()) {
             throw new IllegalStateException("Incomplete package inventory output.");
         }
-        return out;
     }
 
     static boolean validPackage(String pkg) {

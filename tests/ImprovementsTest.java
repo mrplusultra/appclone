@@ -41,6 +41,21 @@ public final class ImprovementsTest {
         check(res.get(11).all.equals(set("com.example.c")), "user 11 all");
         check(res.get(11).disabled.isEmpty(), "user 11 disabled empty");
 
+        AtomicInteger chunkCalls = new AtomicInteger();
+        Map<Integer, Apps.PackageSet> chunked = Apps.packagesBatch(Arrays.asList(10, 11, 12, 13, 14, 15, 16), cmd -> {
+            chunkCalls.incrementAndGet();
+            StringBuilder out = new StringBuilder();
+            for (int id : new int[] {10, 11, 12, 13, 14, 15, 16}) {
+                if (cmd.contains("--user " + id)) {
+                    out.append("@U:").append(id).append(":A\npackage:com.example.u").append(id).append("\n");
+                    out.append("@U:").append(id).append(":D\n");
+                }
+            }
+            return new Shell.Result(0, out.toString());
+        });
+        check(chunkCalls.get() == 2, "chunks 7 profiles into 2 shell calls");
+        check(chunked.size() == 7 && chunked.get(16).all.contains("com.example.u16"), "all chunked profiles parsed");
+
         boolean threw = false;
         try {
             Apps.packagesBatch(Collections.singletonList(10),
