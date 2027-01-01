@@ -18,6 +18,10 @@ public final class ClonePolicy {
      */
     public static final int LIMIT = 21472;
     public static final int MIN_SDK = 33;
+    public static final int INSTALL_ALL_USERS = 0x00000040;
+    public static final int INSTALL_APEX = 0x00020000;
+    public static final int USER_SYSTEM = 0;
+    public static final int USER_ALL = -1;
 
     private ClonePolicy() {}
 
@@ -27,5 +31,25 @@ public final class ClonePolicy {
 
     public static boolean isCloneType(String userTypeName) {
         return CLONE_TYPE.equals(userTypeName);
+    }
+
+    /**
+     * Strip {@link #INSTALL_ALL_USERS} from non-staged, non-APEX PackageInstaller
+     * sessions so {@code adb install} and similar all-user installers do not
+     * install packages into clone profiles unless a profile user is explicitly
+     * targeted.
+     */
+    public static int sanitizeSessionInstallFlags(int installFlags, boolean isStaged) {
+        if (isStaged || (installFlags & INSTALL_APEX) != 0) return installFlags;
+        return installFlags & ~INSTALL_ALL_USERS;
+    }
+
+    /**
+     * Map {@link #USER_ALL} to {@link #USER_SYSTEM} for non-staged, non-APEX
+     * sessions while preserving explicit target user IDs.
+     */
+    public static int sanitizeSessionUserId(int userId, int originalInstallFlags, boolean isStaged) {
+        if (isStaged || (originalInstallFlags & INSTALL_APEX) != 0) return userId;
+        return userId == USER_ALL ? USER_SYSTEM : userId;
     }
 }

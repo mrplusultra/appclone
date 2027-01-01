@@ -29,6 +29,8 @@ def test_hook_covers_clone_fallbacks():
     source = (ROOT / "src/com/lixingchi/appclone/MainHook.java").read_text()
     assert "canAddMoreUsersOfType" in source
     assert "canAddMoreProfilesToUser" in source
+    assert "PackageInstallerService" in source
+    assert "createSession" in source
 
 
 def test_scope_is_system():

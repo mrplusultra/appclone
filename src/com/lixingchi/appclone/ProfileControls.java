@@ -44,9 +44,12 @@ final class ProfileControls {
 
     static void duplicate(InventoryActivity activity, Inventory.Profile profile) {
         if (activity.inventory == null) return;
+        String selfPkg = activity.getPackageName();
         java.util.List<Apps.App> userApps = new java.util.ArrayList<>();
         for (Inventory.Entry entry : activity.inventory.apps) {
-            if (!entry.system && profile.packages.contains(entry.app.pkg)) userApps.add(entry.app);
+            if (!entry.system && !selfPkg.equals(entry.app.pkg) && profile.packages.contains(entry.app.pkg)) {
+                userApps.add(entry.app);
+            }
         }
         if (userApps.isEmpty()) {
             com.google.android.material.snackbar.Snackbar.make(activity.body, R.string.duplicate_empty_profile,

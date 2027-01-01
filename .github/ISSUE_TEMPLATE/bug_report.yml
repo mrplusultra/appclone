@@ -107,7 +107,7 @@ body:
       description: |
         Open the framework's log viewer, reproduce the problem, then paste or
         attach the lines containing `AppClone:`. The important line is
-        `AppClone: hooks installed: X/5`; fewer than 5 means a hook failed.
+        `AppClone: hooks installed: X/6`; fewer than 6 means a hook failed.
       render: text
     validations:
       required: true
