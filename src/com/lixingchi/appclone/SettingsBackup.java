@@ -96,9 +96,10 @@ final class SettingsBackup {
                     item.put("name", profile.clone.name);
                     String acct = Settings.profileAccount(context, profile.serial);
                     if (!acct.isEmpty()) item.put("account", acct);
+                    String selfPkg = context.getPackageName();
                     List<String> userPkgs = new ArrayList<>();
                     for (String pkg : profile.packages) {
-                        if (!systemPkgs.contains(pkg) && Apps.validPackage(pkg)) userPkgs.add(pkg);
+                        if (!systemPkgs.contains(pkg) && !selfPkg.equals(pkg) && Apps.validPackage(pkg)) userPkgs.add(pkg);
                     }
                     Collections.sort(userPkgs);
                     JSONArray pkgArray = new JSONArray();
@@ -315,8 +316,9 @@ final class SettingsBackup {
             } catch (RuntimeException error) {
                 alreadyInstalled = Collections.emptySet();
             }
+            String selfPkg = context.getPackageName();
             for (String pkg : bp.packages) {
-                if (alreadyInstalled.contains(pkg)) continue;
+                if (selfPkg.equals(pkg) || alreadyInstalled.contains(pkg)) continue;
                 try {
                     pm.getPackageInfo(pkg, 0);
                 } catch (PackageManager.NameNotFoundException notInstalledOnOwner) {

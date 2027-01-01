@@ -19,6 +19,7 @@ public final class MainHook implements IXposedHookLoadPackage {
     private static final String USER_TYPE_DETAILS = "com.android.server.pm.UserTypeDetails";
     private static final String USER_MANAGER_SERVICE = "com.android.server.pm.UserManagerService";
     private static final String USER_CONTROLLER = "com.android.server.am.UserController";
+    private static final String PACKAGE_INSTALLER_SERVICE = "com.android.server.pm.PackageInstallerService";
     private static boolean installed;
 
     @Override public synchronized void handleLoadPackage(XC_LoadPackage.LoadPackageParam pkg) {
@@ -32,7 +33,8 @@ public final class MainHook implements IXposedHookLoadPackage {
         ok += tryInstall("max running users", () -> hookMaxRunningUsers(cl));
         ok += tryInstall("clone total fallback", () -> hookCanAddMoreUsersOfType(cl));
         ok += tryInstall("clone profile fallback", () -> hookCanAddMoreProfilesToUser(cl));
-        XposedBridge.log(TAG + "hooks installed: " + ok + "/5 sdk=" + Build.VERSION.SDK_INT);
+        ok += tryInstall("single-user session install", () -> hookSingleUserSessionInstall(cl));
+        XposedBridge.log(TAG + "hooks installed: " + ok + "/6 sdk=" + Build.VERSION.SDK_INT);
     }
 
     private interface Hook {
@@ -124,6 +126,52 @@ public final class MainHook implements IXposedHookLoadPackage {
         }
         if (hooked == 0) {
             throw new NoSuchMethodError("UserController#setInitialConfig(boolean, int, ...)");
+        }
+    }
+
+    /**
+     * Prevent {@code adb install} and other {@code INSTALL_ALL_USERS} sessions
+     * from installing packages into clone profiles unless a profile user was
+     * explicitly targeted.
+     */
+    private static void hookSingleUserSessionInstall(ClassLoader cl) {
+        Class<?> installer = XposedHelpers.findClass(PACKAGE_INSTALLER_SERVICE, cl);
+        XC_MethodHook stripAllUsers = new XC_MethodHook() {
+            @Override protected void beforeHookedMethod(MethodHookParam param) {
+                Object sessionParams = param.args[0];
+                if (sessionParams == null) return;
+                int flags = XposedHelpers.getIntField(sessionParams, "installFlags");
+                boolean staged = false;
+                try {
+                    staged = XposedHelpers.getBooleanField(sessionParams, "isStaged");
+                } catch (Throwable ignored) {
+                }
+                int sanitizedFlags = ClonePolicy.sanitizeSessionInstallFlags(flags, staged);
+                if (sanitizedFlags != flags) {
+                    XposedHelpers.setIntField(sessionParams, "installFlags", sanitizedFlags);
+                }
+                int userIdx = param.args.length - 1;
+                if (param.args[userIdx] instanceof Integer) {
+                    int userId = (Integer) param.args[userIdx];
+                    int sanitizedUser = ClonePolicy.sanitizeSessionUserId(userId, flags, staged);
+                    if (sanitizedUser != userId) {
+                        param.args[userIdx] = sanitizedUser;
+                    }
+                }
+            }
+        };
+        int hooked = 0;
+        for (java.lang.reflect.Method method : installer.getDeclaredMethods()) {
+            Class<?>[] params = method.getParameterTypes();
+            if (method.getName().equals("createSession") && params.length >= 2
+                    && params[0] == android.content.pm.PackageInstaller.SessionParams.class
+                    && params[params.length - 1] == int.class) {
+                XposedBridge.hookMethod(method, stripAllUsers);
+                hooked++;
+            }
+        }
+        if (hooked == 0) {
+            throw new NoSuchMethodError("PackageInstallerService#createSession(SessionParams, ..., int)");
         }
     }
 }

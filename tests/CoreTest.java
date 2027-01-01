@@ -9,4 +9,5 @@ public final class CoreTest {
     @Test public void lifecycle() { ProfileLifecycleTest.main(new String[0]); }
     @Test public void shell() throws Exception { ShellTest.main(new String[0]); }
     @Test public void bootPolicy() { BootPolicyTest.main(new String[0]); }
+    @Test public void clonePolicy() { ClonePolicyTest.main(new String[0]); }
 }
