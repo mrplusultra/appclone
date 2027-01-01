@@ -43,11 +43,20 @@ final class Inventory {
 
     static Inventory load(Context context) {
         List<Clones.Clone> clones = Clones.list();
-        List<Profile> profiles = new ArrayList<>();
+        List<Clones.Clone> owned = new ArrayList<>();
+        List<Integer> ownedIds = new ArrayList<>();
         for (Clones.Clone clone : clones) {
             if (!clone.owned()) continue;
-            profiles.add(new Profile(clone, serial(context, clone.id), Apps.packages(clone.id, "", Shell::root),
-                    Apps.packages(clone.id, "-d ", Shell::root)));
+            owned.add(clone);
+            ownedIds.add(clone.id);
+        }
+        Map<Integer, Apps.PackageSet> batch = Apps.packagesBatch(ownedIds, Shell::root);
+        List<Profile> profiles = new ArrayList<>(owned.size());
+        for (Clones.Clone clone : owned) {
+            Apps.PackageSet set = batch.get(clone.id);
+            profiles.add(new Profile(clone, serial(context, clone.id),
+                    set != null ? set.all : Collections.emptySet(),
+                    set != null ? set.disabled : Collections.emptySet()));
         }
         PackageManager pm = context.getPackageManager();
         return new Inventory(profiles, group(profiles, pkg -> {
@@ -99,6 +108,15 @@ final class Inventory {
     Entry app(String pkg) {
         for (Entry entry : apps) if (entry.app.pkg.equals(pkg)) return entry;
         return null;
+    }
+
+    List<Profile> profilesContaining(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return Collections.emptyList();
+        List<Profile> matches = new ArrayList<>();
+        for (Profile profile : profiles) {
+            if (profile.packages.contains(pkg)) matches.add(profile);
+        }
+        return matches;
     }
 
     static String location(Context context, Profile profile) {

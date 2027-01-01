@@ -15,6 +15,22 @@ public final class DiagnosticsTest {
         check(filtered.contains("PackageManager"), "keeps PackageManager");
         check(!filtered.contains("Other"), "drops unrelated logs");
         check("(no matching lines)".equals(Diagnostics.filterLogcat("")), "empty filter");
+
+        Diagnostics.HookStatus activeWithLog = Diagnostics.parseHookStatus(
+                "Maximum supported users: 21472\n",
+                "01-01 00:00:00.000 I LSPosed-Bridge: AppClone: hooks installed: 6/6 sdk=36\n");
+        check(activeWithLog.active, "hook active with log");
+        check(activeWithLog.installed == 6 && activeWithLog.total == 6, "parses 6/6");
+        check(activeWithLog.maxUsers == 21472, "parses max users");
+
+        Diagnostics.HookStatus activeNoLog = Diagnostics.parseHookStatus(
+                "Maximum supported users: 21472\n", "");
+        check(activeNoLog.active && activeNoLog.installed == -1, "active even if logcat rolled over");
+
+        Diagnostics.HookStatus inactive = Diagnostics.parseHookStatus(
+                "Maximum supported users: 4\n", "");
+        check(!inactive.active && inactive.maxUsers == 4, "inactive on stock max users");
+
         System.out.println("ok DiagnosticsTest");
     }
 

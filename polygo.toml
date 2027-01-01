@@ -25,6 +25,8 @@ timeout_secs = 300
 # These templates contain only placeholders/punctuation, not English prose.
 [keys.ignore]
 profile_picker_item = ["identical"]
+profile_picker_installed = ["identical"]
+category_count = ["identical"]
 profiles_summary = ["identical"]
 filtered_summary = ["identical"]
 app_summary = ["identical"]

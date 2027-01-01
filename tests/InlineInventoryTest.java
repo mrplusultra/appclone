@@ -80,7 +80,12 @@ public final class InlineInventoryTest {
         assertEquals(43L, launch.getLongExtra(LaunchActivity.EXTRA_SERIAL, -1));
         assertEquals("com.chat", launch.getStringExtra(LaunchActivity.EXTRA_PKG));
         PopupMenu menu = AppControls.menu(activity, activity.inventory.apps.get(0), activity.inventory.profiles.get(1), more);
-        assertEquals(10, menu.getMenu().size());
+        int expectedMenuSize = android.os.Build.VERSION.SDK_INT >= 34 ? 12 : 11;
+        assertEquals(expectedMenuSize, menu.getMenu().size());
+        if (android.os.Build.VERSION.SDK_INT >= 34) {
+            assertEquals("Clear cache", menu.getMenu().findItem(11).getTitle());
+        }
+        assertEquals("Clear data", menu.getMenu().findItem(12).getTitle());
         assertEquals("Background activity", menu.getMenu().findItem(6).getTitle());
         assertEquals("App info", menu.getMenu().findItem(10).getTitle());
         assertEquals("Delete entire profile", menu.getMenu().findItem(9).getTitle());

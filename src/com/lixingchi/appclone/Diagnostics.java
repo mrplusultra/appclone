@@ -7,9 +7,57 @@ import android.os.Build;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Builds a text report for issue reports; no network or new permissions. */
 final class Diagnostics {
+    static final class HookStatus {
+        final boolean active;
+        final int installed;
+        final int total;
+        final int maxUsers;
+
+        HookStatus(boolean active, int installed, int total, int maxUsers) {
+            this.active = active;
+            this.installed = installed;
+            this.total = total;
+            this.maxUsers = maxUsers;
+        }
+    }
+
+    private static final Pattern MAX_USERS = Pattern.compile("Maximum supported users:\\s*(\\d+)");
+    private static final Pattern HOOKS_INSTALLED = Pattern.compile("AppClone: hooks installed:\\s*(\\d+)/(\\d+)");
+
+    static HookStatus parseHookStatus(String maxUsersOut, String logcatOut) {
+        int maxUsers = -1;
+        if (maxUsersOut != null) {
+            Matcher m = MAX_USERS.matcher(maxUsersOut);
+            if (m.find()) {
+                try { maxUsers = Integer.parseInt(m.group(1)); } catch (NumberFormatException ignored) {}
+            }
+        }
+        int installed = -1;
+        int total = -1;
+        if (logcatOut != null) {
+            Matcher m = HOOKS_INSTALLED.matcher(logcatOut);
+            while (m.find()) {
+                try {
+                    installed = Integer.parseInt(m.group(1));
+                    total = Integer.parseInt(m.group(2));
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+        boolean active = maxUsers >= ClonePolicy.LIMIT || (installed > 0 && installed == total);
+        return new HookStatus(active, installed, total, maxUsers);
+    }
+
+    static HookStatus probeHookStatus() {
+        Shell.Result maxRes = Shell.root("pm get-max-users");
+        if (!maxRes.ok()) return null;
+        Shell.Result logRes = Shell.root("logcat -d -t 2000 2>/dev/null | grep 'AppClone: hooks installed:' | tail -n 1");
+        return parseHookStatus(maxRes.out, logRes.ok() ? logRes.out : "");
+    }
     static String collect(Context context) {
         StringBuilder out = new StringBuilder();
         out.append("App Clone diagnostics\n");

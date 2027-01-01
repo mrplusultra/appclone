@@ -165,11 +165,13 @@ final class ShizukuShell {
             };
             activeConnection = conn;
             try {
+                boolean isDebuggable = (ctx.getApplicationInfo().flags
+                        & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0;
                 Shizuku.UserServiceArgs args = new Shizuku.UserServiceArgs(
                         new ComponentName(ctx.getPackageName(), ShizukuShellService.class.getName()))
                         .daemon(false)
                         .processNameSuffix("shizuku_shell")
-                        .debuggable(false)
+                        .debuggable(isDebuggable)
                         .version(1);
                 Shizuku.bindUserService(args, conn);
                 latch.await(BIND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
